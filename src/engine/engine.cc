@@ -42,6 +42,8 @@
 #include "absl/status/status.h"
 #include "absl/status/statusor.h"
 #include "absl/strings/string_view.h"
+#include "base/file_util.h"
+#include "base/system_util.h"
 #include "base/util.h"
 #include "converter/converter.h"
 #include "converter/converter_interface.h"
@@ -69,6 +71,36 @@ namespace {
 
 using ExternalSource = dictionary::ExternalDictionaryManager::SourceSpec;
 
+#ifdef _WIN32
+// Kanda: file names of the bundled seed dictionary (installed next to
+// mozc_server.exe) and the per-user dictionary (created in the user
+// profile directory). See KANDA.md.
+constexpr char kKandaSeedDictionaryFileName[] = "kanda_seed_dictionary.tsv";
+constexpr char kKandaUserDictionaryFileName[] = "kanda_my_dictionary.tsv";
+constexpr char kKandaUserDictionaryHeader[] =
+    "# Kanda my dictionary: one entry per line, \"reading<TAB>surface\".\n"
+    "# Lines starting with # are comments. The file is reloaded\n"
+    "# automatically, so edits take effect as soon as you save.\n";
+
+// Appends Kanda's default external dictionary sources: the bundled seed
+// dictionary and a per-user dictionary created empty on first use.
+void AppendKandaDefaultSources(std::vector<ExternalSource>* sources) {
+  const std::string seed_path = FileUtil::JoinPath(
+      SystemUtil::GetServerDirectory(), kKandaSeedDictionaryFileName);
+  if (FileUtil::FileExists(seed_path).ok()) {
+    sources->push_back({seed_path, false});
+  }
+  const std::string user_path = FileUtil::JoinPath(
+      SystemUtil::GetUserProfileDirectory(), kKandaUserDictionaryFileName);
+  if (!FileUtil::FileExists(user_path).ok()) {
+    // Create an empty dictionary so the source loads cleanly and the user
+    // can start adding entries right away.
+    (void)FileUtil::SetContents(user_path, kKandaUserDictionaryHeader);
+  }
+  sources->push_back({user_path, false});
+}
+#endif  // _WIN32
+
 // Only active paths, their order and matching modes affect the manager.
 std::vector<ExternalSource> GetActiveExternalSources(
     const config::Config& config) {
@@ -80,6 +112,14 @@ std::vector<ExternalSource> GetActiveExternalSources(
                          source.match_mode() == SourceOptions::EXACT_AND_PREFIX});
     }
   }
+#ifdef _WIN32
+  // Kanda: fall back to the bundled defaults only when the user has never
+  // touched the external dictionary settings. An explicit enable/disable
+  // choice in the settings dialog always wins.
+  if (sources.empty() && !config.has_enable_external_dictionary()) {
+    AppendKandaDefaultSources(&sources);
+  }
+#endif  // _WIN32
   return sources;
 }
 

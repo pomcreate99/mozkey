@@ -149,6 +149,7 @@
       <?endif?>
       <ComponentRef Id="MozcBroker" />
       <ComponentRef Id="MozcConverter" />
+      <ComponentRef Id="KandaSeedDictionary" />
       <ComponentRef Id="MozcCacheService" />
       <ComponentRef Id="MozcRenderer" />
       <ComponentRef Id="MozcTool" />
@@ -307,6 +308,9 @@
         </Component>
         <Component Id="MozcRenderer">
           <File Id="mozc_renderer.exe" Name="mozc_renderer.exe" DiskId="1" Vital="yes" Checksum="yes" Source="$(var.MozcRenderer64Path)" KeyPath="yes" />
+        </Component>
+        <Component Id="KandaSeedDictionary">
+          <File Id="kanda_seed_dictionary_tsv" Name="kanda_seed_dictionary.tsv" DiskId="1" Checksum="yes" Source="$(var.KandaSeedDictionaryPath)" Vital="yes" KeyPath="yes" />
         </Component>
         <Component Id="MozcTool">
           <File Id="mozc_tool.exe" Name="mozc_tool.exe" DiskId="1" Checksum="yes" Source="$(var.MozcToolPath)" Vital="yes" KeyPath="yes" />
