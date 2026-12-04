@@ -24,10 +24,17 @@ constexpr size_t kMaxEntries = 200000;
 constexpr size_t kMaxValuesPerKey = 64;
 constexpr size_t kMaxKeyBytes = 256;
 constexpr size_t kMaxValueBytes = 1024;
+constexpr size_t kMaxDescriptionBytes = 256;
 constexpr size_t kMinPrefixCodePoints = 3;
 constexpr size_t kMaxPrefixResults = 10;
 constexpr size_t kMaxPrefixValueVisits = 256;
 constexpr auto kFullReadInterval = std::chrono::seconds(30);
+
+// Composite key for Snapshot::descriptions. Fields never contain a tab
+// (IsValidField rejects control characters), so the join is unambiguous.
+std::string DescriptionKey(absl::string_view key, absl::string_view value) {
+  return absl::StrCat(key, "\t", value);
+}
 
 bool IsValidField(absl::string_view field, size_t maximum_bytes) {
   if (field.empty() || field.size() > maximum_bytes ||
@@ -132,6 +139,35 @@ std::vector<std::string> ExternalDictionaryManager::LookupExact(
 
 std::vector<std::string> ExternalDictionaryManager::Snapshot::LookupPrefix(
     absl::string_view key) const {
+  std::vector<std::string> values;
+  for (const Entry& entry : LookupPrefixEntries(key)) {
+    values.push_back(entry.value);
+  }
+  return values;
+}
+
+std::string ExternalDictionaryManager::Snapshot::GetDescription(
+    absl::string_view key, absl::string_view value) const {
+  const auto it = descriptions.find(DescriptionKey(key, value));
+  return it == descriptions.end() ? "" : it->second;
+}
+
+std::vector<ExternalDictionaryManager::Snapshot::Entry>
+ExternalDictionaryManager::Snapshot::LookupExactEntries(
+    absl::string_view key) const {
+  std::vector<Entry> result;
+  const auto it = entries.find(std::string(key));
+  if (it == entries.end()) return result;
+  result.reserve(it->second.size());
+  for (const std::string& value : it->second) {
+    result.push_back({it->first, value, GetDescription(it->first, value)});
+  }
+  return result;
+}
+
+std::vector<ExternalDictionaryManager::Snapshot::Entry>
+ExternalDictionaryManager::Snapshot::LookupPrefixEntries(
+    absl::string_view key) const {
   if (prefix_entries.empty() || !IsValidField(key, kMaxKeyBytes)) return {};
   size_t code_points = 0;
   for (unsigned char c : key) {
@@ -139,7 +175,7 @@ std::vector<std::string> ExternalDictionaryManager::Snapshot::LookupPrefix(
   }
   if (code_points < kMinPrefixCodePoints) return {};
 
-  std::vector<std::string> result;
+  std::vector<Entry> result;
   const auto exact = entries.find(std::string(key));
   auto it = std::lower_bound(
       prefix_entries.begin(), prefix_entries.end(), key,
@@ -160,10 +196,15 @@ std::vector<std::string> ExternalDictionaryManager::Snapshot::LookupPrefix(
               exact->second.end()) {
         continue;
       }
-      if (std::find(result.begin(), result.end(), value) != result.end()) {
-        continue;
+      bool duplicate = false;
+      for (const Entry& entry : result) {
+        if (entry.value == value) {
+          duplicate = true;
+          break;
+        }
       }
-      result.push_back(value);
+      if (duplicate) continue;
+      result.push_back({it->key, value, GetDescription(it->key, value)});
       if (result.size() == kMaxPrefixResults) return result;
     }
   }
@@ -190,6 +231,15 @@ void ExternalDictionaryManager::RebuildSnapshotLocked() {
               merged->entry_count >= kMaxEntries) continue;
           dest.push_back(value);
           ++merged->entry_count;
+        }
+        const std::string description =
+            source.good->GetDescription(key, value);
+        if (!description.empty()) {
+          const std::string composite = DescriptionKey(key, value);
+          if (merged->descriptions.find(composite) ==
+              merged->descriptions.end()) {
+            merged->descriptions[composite] = description;
+          }
         }
         if (source.allow_prefix) {
           // Even if an exact-only source admitted this pair first, an opted-in
@@ -271,15 +321,25 @@ ExternalDictionaryManager::ParseTsv(absl::string_view contents) {
     if (line.ends_with("\r")) line.remove_suffix(1);
     if (line.empty() || line.starts_with("#")) continue;
     const size_t tab = line.find('\t');
+    const size_t tab2 =
+        tab == absl::string_view::npos ? tab : line.find('\t', tab + 1);
     if (tab == absl::string_view::npos ||
-        line.find('\t', tab + 1) != absl::string_view::npos) {
+        (tab2 != absl::string_view::npos &&
+         line.find('\t', tab2 + 1) != absl::string_view::npos)) {
       return absl::InvalidArgumentError(
           absl::StrCat("Invalid TSV column count at line ", line_number));
     }
     const absl::string_view key = line.substr(0, tab);
-    const absl::string_view value = line.substr(tab + 1);
+    const absl::string_view value =
+        tab2 == absl::string_view::npos
+            ? line.substr(tab + 1)
+            : line.substr(tab + 1, tab2 - tab - 1);
+    const absl::string_view description =
+        tab2 == absl::string_view::npos ? "" : line.substr(tab2 + 1);
     if (!IsValidField(key, kMaxKeyBytes) ||
-        !IsValidField(value, kMaxValueBytes)) {
+        !IsValidField(value, kMaxValueBytes) ||
+        (tab2 != absl::string_view::npos &&
+         !IsValidField(description, kMaxDescriptionBytes))) {
       return absl::InvalidArgumentError(
           absl::StrCat("Invalid TSV field at line ", line_number));
     }
@@ -294,6 +354,10 @@ ExternalDictionaryManager::ParseTsv(absl::string_view contents) {
       return absl::ResourceExhaustedError("Too many external TSV entries");
     }
     values.push_back(v);
+    if (!description.empty()) {
+      snapshot->descriptions[DescriptionKey(key, v)] =
+          std::string(description);
+    }
     ++snapshot->entry_count;
   }
   return std::shared_ptr<const Snapshot>(std::move(snapshot));

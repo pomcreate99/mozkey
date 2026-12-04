@@ -137,14 +137,21 @@ TEST_F(ExternalDictionaryManagerTest, DeletionDoesNotMasqueradeAsEmptyFile) {
   EXPECT_EQ(manager.LookupExact("100"), std::vector<std::string>{"Back"});
 }
 
-TEST_F(ExternalDictionaryManagerTest, RejectsInvalidUtf8AndExtraColumns) {
+TEST_F(ExternalDictionaryManagerTest, RejectsInvalidUtf8AndTooManyColumns) {
   const std::string path = File("bad.tsv");
   ExternalDictionaryManager manager(std::chrono::seconds(3), false);
   manager.SetPath(path);
 
+  // The optional third column is an annotation, not an error.
   Write(path, "k\tv\textra\n");
+  ASSERT_TRUE(manager.PollOnceForTesting().ok());
+  EXPECT_EQ(manager.LookupExact("k"), std::vector<std::string>{"v"});
+  EXPECT_EQ(manager.GetSnapshot()->GetDescription("k", "v"), "extra");
+
+  // Four or more columns are still rejected, and the last good data stays.
+  Write(path, "k\tv\td\textra\n");
   EXPECT_FALSE(manager.PollOnceForTesting().ok());
-  EXPECT_TRUE(manager.LookupExact("k").empty());
+  EXPECT_EQ(manager.LookupExact("k"), std::vector<std::string>{"v"});
 
   Write(path, std::string("k\t") + "\xff" + "\n");
   EXPECT_FALSE(manager.PollOnceForTesting().ok());

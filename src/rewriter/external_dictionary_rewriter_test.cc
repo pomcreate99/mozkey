@@ -59,6 +59,16 @@ class ExternalDictionaryRewriterTest : public ::testing::Test {
   ExternalDictionaryRewriter rewriter_;
 };
 
+TEST_F(ExternalDictionaryRewriterTest, DescriptionComesFromThirdColumn) {
+  Load("001234\t株式会社山田商事\t法人名\n");
+  Segments segments = OneSegment("001234", "001234");
+  EXPECT_TRUE(rewriter_.Rewrite(Request("001234"), &segments));
+  const Segment& segment = segments.conversion_segment(0);
+  ASSERT_EQ(segment.candidates_size(), 2);
+  EXPECT_EQ(segment.candidate(1).value, "株式会社山田商事");
+  EXPECT_EQ(segment.candidate(1).description, "法人名");
+}
+
 TEST_F(ExternalDictionaryRewriterTest, ExactMatchPreservesNativeTop) {
   Load("001234\t株式会社山田商事\n001234\t山田テスト営業所\n");
   Segments segments = OneSegment("001234", "001234");

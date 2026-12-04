@@ -36,7 +36,26 @@ class ExternalDictionaryManager final {
       std::vector<size_t> value_indices;
     };
     std::unordered_map<std::string, std::vector<std::string>> entries;
+    // Optional per-value annotation from the TSV's third column, keyed by
+    // key + '\t' + value (neither field can contain a tab). The rewriter
+    // uses it as the candidate description; absent means "no annotation".
+    std::unordered_map<std::string, std::string> descriptions;
     size_t entry_count = 0;
+
+    struct Entry {
+      std::string key;
+      std::string value;
+      std::string description;
+    };
+
+    // Returns the annotation for (key, value), or "" when there is none.
+    std::string GetDescription(absl::string_view key,
+                               absl::string_view value) const;
+    // Exact-match values with their annotations, in file order.
+    std::vector<Entry> LookupExactEntries(absl::string_view key) const;
+    // Prefix-match values with their annotations; same rules and bounds
+    // as LookupPrefix.
+    std::vector<Entry> LookupPrefixEntries(absl::string_view key) const;
     // Sorted by UTF-8 byte order. Only admitted pairs from prefix-enabled
     // sources are indexed; values are not copied into a second dictionary.
     std::vector<PrefixEntry> prefix_entries;

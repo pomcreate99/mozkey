@@ -57,15 +57,16 @@ bool ExternalDictionaryRewriter::Rewrite(
 
   Segment* segment = segments->mutable_conversion_segment(0);
   const auto snapshot = manager_->GetSnapshot();
-  const auto found = snapshot->entries.find(full_key);
-  const auto prefix_values = snapshot->LookupPrefix(full_key);
-  if (found == snapshot->entries.end() && prefix_values.empty()) return false;
+  const auto exact_entries = snapshot->LookupExactEntries(full_key);
+  const auto prefix_entries = snapshot->LookupPrefixEntries(full_key);
+  if (exact_entries.empty() && prefix_entries.empty()) return false;
 
   // Preserve Phase 1 placement for exact matches. Prefix matches follow exact
   // matches, never replacing the native top or an existing identical candidate.
   size_t insertion_index = 1;
   bool changed = false;
-  const auto insert = [&](const std::string& value, bool prefix) {
+  const auto insert = [&](const auto& entry, bool prefix) {
+    const std::string& value = entry.value;
     // The concatenation of existing top candidates is already selectable.
     // Avoid a duplicate full-reading surface across multiple segments.
     if (value == native_top_value) return;
@@ -102,17 +103,20 @@ bool ExternalDictionaryRewriter::Rewrite(
     candidate->cost = base.cost;
     candidate->wcost = base.wcost;
     candidate->structure_cost = base.structure_cost;
-    candidate->description = prefix ? "外部辞書（前方一致）" : "外部辞書";
+    if (!entry.description.empty()) {
+      candidate->description =
+          prefix ? entry.description + "（前方一致）" : entry.description;
+    } else {
+      candidate->description = prefix ? "外部辞書（前方一致）" : "外部辞書";
+    }
     candidate->attributes |= converter::Attribute::NO_LEARNING |
                              converter::Attribute::NO_VARIANTS_EXPANSION |
                              converter::Attribute::NO_MODIFICATION;
     candidate->ranking_constraints |= converter::RankingConstraint::NO_TOP;
     changed = true;
   };
-  if (found != snapshot->entries.end()) {
-    for (const std::string& value : found->second) insert(value, false);
-  }
-  for (const std::string& value : prefix_values) insert(value, true);
+  for (const auto& entry : exact_entries) insert(entry, false);
+  for (const auto& entry : prefix_entries) insert(entry, true);
   return changed;
 }
 

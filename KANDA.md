@@ -37,3 +37,16 @@ Personal-use Windows Japanese IME, forked from Mozkey (which is based on Mozc).
   semantics), so normal conversion ranking is not disturbed. Files are
   reloaded automatically when edited.
 - Release version bumped to 1.4.0.
+
+## P3a-2: category annotations for external dictionary candidates (2026-12-04)
+
+- The external dictionary TSV accepts an optional third column: an
+  annotation (description) for the value. Two-column files keep working;
+  four or more columns are still rejected.
+- ExternalDictionaryManager::Snapshot now carries per-value descriptions
+  and exposes LookupExactEntries / LookupPrefixEntries; the rewriter uses
+  the annotation as the candidate description (falling back to the
+  generic external-dictionary label when absent).
+- The bundled seed dictionary now ships category annotations such as
+  絵文字・動物, 顔文字・泣く, デコ・推し活.
+- Release version bumped to 1.5.0.
