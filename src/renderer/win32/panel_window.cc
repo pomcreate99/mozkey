@@ -111,7 +111,7 @@ void PanelWindow::OnUpdate(const commands::RendererCommand& command,
                           static_cast<int>(work.right) - width_));
   if (y + height_ > work.bottom) {
     y = std::max(static_cast<int>(work.top),
-                 anchor.y - line_height - gap - height_);
+                 static_cast<int>(anchor.y) - line_height - gap - height_);
   }
   const bool was_visible = IsWindowVisible();
   SetWindowPos(HWND_TOPMOST, x, y, width_, height_, SWP_NOACTIVATE);
