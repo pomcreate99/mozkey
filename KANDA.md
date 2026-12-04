@@ -57,3 +57,11 @@ Personal-use Windows Japanese IME, forked from Mozkey (which is based on Mozc).
   minutes even though the workflow is active and triggers on every push
   (no path filter). This follow-up commit re-triggers the build; it
   contains no code change.
+
+## Note (2026-12-04, later): Actions re-enabled, build re-triggered
+
+- GitHub had suspended Actions on this fork ("Workflows are not
+  currently being run on this fork due to the scale of GitHub Actions
+  usage"), which is why the 5125028 and ebbccf4 pushes started no runs.
+  Actions were re-enabled from the Actions page on 2026-12-04; this
+  commit re-triggers the P3a-2 (1.5.0) build.
