@@ -53,6 +53,9 @@ class TipLangBarCallback : public IUnknown {
     kDictionary = 21,
     kWordRegister = 22,
 
+    // Kanda: toggle the emoji/kaomoji panel
+    kKandaPanel = 23,
+
     // Help Menu
     kHelp = 30,
     kAbout = 31,

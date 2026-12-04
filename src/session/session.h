@@ -360,6 +360,12 @@ class Session {
   // or delayed response still leaves an explicitly requested Mozc conversion.
   bool manual_zenz_commit_on_next_input_ = false;
 
+  // Kanda: true while the emoji/kaomoji panel should be visible. Toggled by
+  // SessionCommand::SHOW_KANDA_PANEL and echoed to the renderer through
+  // Output::kanda_panel_visible. Cleared when a commit-type session command
+  // ends the composition.
+  bool kanda_panel_visible_ = false;
+
   // True while a live conversion request has been scheduled but not applied yet.
   bool live_conversion_pending_ = false;
 
@@ -694,6 +700,10 @@ class Session {
 
   // Validate a visible conversion candidate before persisting a user pin.
   bool UpdatePinnedCandidate(mozc::commands::Command* command, bool pin);
+
+  // Kanda: toggles the emoji/kaomoji panel visibility state and reports
+  // the new state through the command's Output.
+  bool ToggleKandaPanel(mozc::commands::Command* command);
 
   // Calls EngineConverter::ConmmitHeadToFocusedSegments()
   // and deletes characters from the composer.

@@ -99,6 +99,7 @@ genrule(
         "//data/installer:DICTIONARY_NOTICES.md",
         "//data/installer:SudachiDict-LEGAL.txt",
         "//data/installer:kanda_seed_dictionary.tsv",
+        "//data/installer:kanda_panel_dictionary.tsv",
         "@qt_win//:bin/Qt6Core.dll",
         "@wix//:wix.exe",
     ] + select({
@@ -124,6 +125,7 @@ genrule(
         "--icon_path=$(location //data/images/win:product_icon.ico)",
         "--credit_file=$(location //data/installer:credits_en.html)",
         "--kanda_seed_dictionary=$(location //data/installer:kanda_seed_dictionary.tsv)",
+        "--kanda_panel_dictionary=$(location //data/installer:kanda_panel_dictionary.tsv)",
         "--qt_core_dll=$(location @qt_win//:bin/Qt6Core.dll)",
         "--zenz_scorer=$(location //zenz_scorer:mozc_zenz_scorer)",
         "--zenz_llama_server=$(location //win32/installer/zenz_runtime:llama-server.exe)",

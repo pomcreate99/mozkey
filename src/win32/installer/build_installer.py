@@ -152,6 +152,7 @@ def run_wix4(args) -> None:
   zenz_llama_server = pathlib.Path(args.zenz_llama_server).resolve()
   zenz_model = pathlib.Path(args.zenz_model).resolve()
   kanda_seed_dictionary = pathlib.Path(args.kanda_seed_dictionary).resolve()
+  kanda_panel_dictionary = pathlib.Path(args.kanda_panel_dictionary).resolve()
 
   wix_path = pathlib.Path(args.wix_path).resolve()
 
@@ -203,6 +204,7 @@ def run_wix4(args) -> None:
       '-define', f'ZenzLlamaServerPath={zenz_llama_server}',
       '-define', f'ZenzModelPath={zenz_model}',
       '-define', f'KandaSeedDictionaryPath={kanda_seed_dictionary}',
+      '-define', f'KandaPanelDictionaryPath={kanda_panel_dictionary}',
       '-define', f'DocumentsDir={document_dir}',
       '-define', f'QtDir={qt_dir}',
       '-define', 'QtVer=6',
@@ -239,6 +241,7 @@ def main():
   parser.add_argument('--zenz_llama_server', type=str)
   parser.add_argument('--zenz_model', type=str)
   parser.add_argument('--kanda_seed_dictionary', type=str)
+  parser.add_argument('--kanda_panel_dictionary', type=str)
   parser.add_argument('--icon_path', type=str)
   parser.add_argument('--credit_file', type=str)
   parser.add_argument('--qt_core_dll', type=str)

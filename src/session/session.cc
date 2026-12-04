@@ -2200,6 +2200,7 @@ bool Session::SendCommand(commands::Command* command) {
     case commands::SessionCommand::APPLY_LIVE_CONVERSION:
     case commands::SessionCommand::APPLY_ZENZ_LIVE_CORRECTION:
     case commands::SessionCommand::RESUME_COMMAND_SEQUENCE:
+    case commands::SessionCommand::SHOW_KANDA_PANEL:
       break;
     case commands::SessionCommand::CONVERT_REVERSE:
       if (command_sequence_waits_for_reconversion_) break;
@@ -2213,6 +2214,20 @@ bool Session::SendCommand(commands::Command* command) {
   }
   HandlePendingDirectCommitLearningForSessionCommand(session_command.type());
   HandlePendingZenzFeedbackForSessionCommand(session_command.type());
+
+  // Kanda: the emoji/kaomoji panel is dismissed when the composition ends.
+  // Clear the state before the handlers below build their Output so the
+  // dismissal is reflected in this command's own response.
+  switch (session_command.type()) {
+    case commands::SessionCommand::SUBMIT:
+    case commands::SessionCommand::SUBMIT_CANDIDATE:
+    case commands::SessionCommand::COMMIT_RAW_TEXT:
+    case commands::SessionCommand::RESET_CONTEXT:
+      kanda_panel_visible_ = false;
+      break;
+    default:
+      break;
+  }
 
   bool result = false;
   if (session_command.type() ==
@@ -2272,6 +2287,9 @@ bool Session::SendCommand(commands::Command* command) {
       break;
     case commands::SessionCommand::UNPIN_CANDIDATE:
       result = UpdatePinnedCandidate(command, false);
+      break;
+    case commands::SessionCommand::SHOW_KANDA_PANEL:
+      result = ToggleKandaPanel(command);
       break;
     case commands::SessionCommand::GET_STATUS:
       result = GetStatus(command);
@@ -4202,6 +4220,13 @@ bool Session::SelectCandidateInternal(commands::Command* command) {
   command->mutable_output()->set_consumed(true);
   SetSessionState(ImeContext::CONVERSION, context_.get());
 
+  return true;
+}
+
+bool Session::ToggleKandaPanel(commands::Command* command) {
+  kanda_panel_visible_ = !kanda_panel_visible_;
+  command->mutable_output()->set_consumed(true);
+  OutputFromState(command);
   return true;
 }
 
@@ -9702,6 +9727,11 @@ bool Session::CommitInternal(commands::Command* command,
     Suggest(command->input());
   }
 
+  // Kanda: committing ends the composition, so dismiss the panel. This
+  // also covers commits driven by SendKey (e.g. Enter), which do not pass
+  // through the SendCommand clearing in SendCommand().
+  kanda_panel_visible_ = false;
+
   Output(command);
   // Copy the previous output for Undo.
   *context_->mutable_output() = command->output();
@@ -11285,9 +11315,12 @@ bool Session::PredictAndConvert(commands::Command* command) {
 void Session::OutputFromState(commands::Command* command) {
   if (context_->state() == ImeContext::DIRECT) {
     OutputMode(command);
-    return;
+  } else {
+    Output(command);
   }
-  Output(command);
+  // Kanda: keep the panel visibility flag in sync on every state output,
+  // including DIRECT mode where Output() does not run.
+  command->mutable_output()->set_kanda_panel_visible(kanda_panel_visible_);
 }
 
 void Session::Output(commands::Command* command) {
@@ -11310,6 +11343,10 @@ void Session::Output(commands::Command* command) {
   command->mutable_output()->set_pre_live_conversion_reading(
       command->output().has_preedit() &&
       ShouldExposePreLiveConversionReading(*context_));
+
+  // Kanda: echo the emoji/kaomoji panel visibility state so the renderer
+  // can show or hide the panel window.
+  command->mutable_output()->set_kanda_panel_visible(kanda_panel_visible_);
 
   ObservePendingZenzFeedbackCommittedResult(*command, "output_result");
 }

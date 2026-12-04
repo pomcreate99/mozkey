@@ -296,6 +296,23 @@ mozc_cc_library(
 )
 
 mozc_cc_library(
+    name = "panel_window",
+    srcs = ["panel_window.cc"],
+    hdrs = ["panel_window.h"],
+    tags = MOZC_TAGS.WIN_ONLY,
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = [
+        ":text_renderer",
+        ":win32_dpi_util",
+        ":win32_renderer_util",
+        "//base:coordinates",
+        "//bazel/win32:gdi32",
+        "//bazel/win32:user32",
+        "//protocol:renderer_cc_proto",
+    ],
+)
+
+mozc_cc_library(
     name = "ruby_window",
     srcs = ["ruby_window.cc"],
     hdrs = ["ruby_window.h"],
@@ -359,6 +376,7 @@ mozc_cc_library(
         ":conversion_status_window",
         ":indicator_window",
         ":infolist_window",
+        ":panel_window",
         ":ruby_window",
         ":win32_dpi_util",
         ":win32_renderer_util",

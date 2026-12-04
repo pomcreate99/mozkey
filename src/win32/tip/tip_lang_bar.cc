@@ -251,6 +251,9 @@ HRESULT TipLangBar::InitLangBar(TipLangBarCallback* text_service) {
          IDI_DICTIONARY},  // Use Dictionary icon temporarily
         {kTipLangBarItemTypeDefault, TipLangBarCallback::kProperty,
          IDS_PROPERTY, IDI_PROPERTY_NT, IDI_PROPERTY},
+        {kTipLangBarItemTypeDefault, TipLangBarCallback::kKandaPanel,
+         IDS_KANDA_PANEL, IDI_DICTIONARY_NT,
+         IDI_DICTIONARY},  // Use Dictionary icon temporarily
         {kTipLangBarItemTypeSeparator, 0, 0, 0, 0},
         {kTipLangBarItemTypeDefault, TipLangBarCallback::kCancel, IDS_CANCEL, 0,
          0},

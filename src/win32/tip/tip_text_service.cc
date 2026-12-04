@@ -996,6 +996,24 @@ class TipTextServiceImpl
       case TipLangBarCallback::kWordRegister:
       case TipLangBarCallback::kAbout:
         return SpawnTool(GetMozcToolCommand(menu_id));
+      case TipLangBarCallback::kKandaPanel: {
+        // Kanda: toggle the emoji/kaomoji panel on the focused context.
+        wil::com_ptr_nothrow<ITfDocumentMgr> document_manager;
+        if (FAILED(thread_mgr_->GetFocus(&document_manager)) ||
+            !document_manager) {
+          return S_OK;
+        }
+        wil::com_ptr_nothrow<ITfContext> context;
+        if (FAILED(document_manager->GetBase(&context)) || !context) {
+          return S_OK;
+        }
+        commands::SessionCommand session_command;
+        session_command.set_type(commands::SessionCommand::SHOW_KANDA_PANEL);
+        return TipEditSession::SendSessionCommandAsync(this, context.get(),
+                                                       session_command)
+                   ? S_OK
+                   : E_FAIL;
+      }
       case TipLangBarCallback::kHelp:
         // Open the about dialog.
         return Process::OpenBrowser(kHelpUrl) ? S_OK : E_FAIL;

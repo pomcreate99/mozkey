@@ -475,6 +475,12 @@ message SessionCommand {
     // Explicit user preference; does not commit a candidate.
     PIN_CANDIDATE = 32;
     UNPIN_CANDIDATE = 33;
+
+    // Kanda: toggles the emoji/kaomoji panel. The server keeps the panel
+    // visibility state in the session and reports it back through
+    // Output::kanda_panel_visible; the renderer shows the panel window
+    // while the flag is set.
+    SHOW_KANDA_PANEL = 34;
   }
   required CommandType type = 1;
 
@@ -1582,6 +1588,12 @@ message Output {
   // must bound the text eventually written to Context::zenz_*_text.
   optional uint32 zenz_preceding_text_request_length = 1001 [default = 0];
   optional uint32 zenz_following_text_request_length = 1002 [default = 0];
+
+  // Kanda: true while the emoji/kaomoji panel should be visible. The
+  // session toggles this state on SessionCommand::SHOW_KANDA_PANEL and
+  // echoes it in every subsequent Output until it is toggled off or the
+  // composition ends. Renderers show the panel window while this is set.
+  optional bool kanda_panel_visible = 1003 [default = false];
 
   // Raw dictionary entries. No user data is sent to a remote service.
   optional DictionaryCostLookupResult dictionary_cost_lookup_result = 34;

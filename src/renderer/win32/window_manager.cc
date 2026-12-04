@@ -46,6 +46,7 @@
 #include "renderer/win32/conversion_status_window.h"
 #include "renderer/win32/indicator_window.h"
 #include "renderer/win32/infolist_window.h"
+#include "renderer/win32/panel_window.h"
 #include "renderer/win32/win32_dpi_util.h"
 #include "renderer/win32/win32_renderer_util.h"
 #include "renderer/window_util.h"
@@ -136,6 +137,7 @@ WindowManager::WindowManager()
       infolist_window_(std::make_unique<InfolistWindow>()),
       ruby_window_(std::make_unique<RubyWindow>()),
       conversion_status_window_(std::make_unique<ConversionStatusWindow>()),
+      panel_window_(std::make_unique<PanelWindow>()),
       layout_manager_(std::make_unique<LayoutManager>()),
       send_command_interface_(nullptr),
       last_position_(kInvalidMousePosition),
@@ -169,6 +171,7 @@ void WindowManager::Initialize(HWND owner_window,
   infolist_window_->ShowWindow(SW_HIDE);
   ruby_window_->Initialize(owner_window);
   conversion_status_window_->Initialize(owner_window);
+  panel_window_->Initialize(owner_window);
 }
 
 void WindowManager::AsyncHideAllWindows() {
@@ -179,6 +182,7 @@ void WindowManager::AsyncHideAllWindows() {
   infolist_window_->ShowWindowAsync(SW_HIDE);
   ruby_window_->Hide();
   conversion_status_window_->Hide();
+  panel_window_->Hide();
 }
 
 void WindowManager::AsyncQuitAllWindows() {
@@ -189,6 +193,7 @@ void WindowManager::AsyncQuitAllWindows() {
   infolist_window_->PostMessage(WM_CLOSE, 0, 0);
   ruby_window_->Destroy();
   conversion_status_window_->Destroy();
+  panel_window_->Destroy();
 }
 
 void WindowManager::DestroyAllWindows() {
@@ -206,6 +211,7 @@ void WindowManager::DestroyAllWindows() {
   }
   ruby_window_->Destroy();
   conversion_status_window_->Destroy();
+  panel_window_->Destroy();
 }
 
 void WindowManager::HideAllWindows() {
@@ -217,6 +223,7 @@ void WindowManager::HideAllWindows() {
   infolist_window_->DelayHide(0);
   ruby_window_->Hide();
   conversion_status_window_->Hide();
+  panel_window_->Hide();
 }
 
 // TODO(yukawa): Refactor this method by making a new method in LayoutManager
@@ -235,6 +242,7 @@ void WindowManager::UpdateLayout(const commands::RendererCommand& command) {
     infolist_window_->DelayHide(0);
     ruby_window_->Hide();
     conversion_status_window_->Hide();
+    panel_window_->Hide();
     return;
   }
 
@@ -270,6 +278,10 @@ void WindowManager::UpdateLayout(const commands::RendererCommand& command) {
   conversion_status_window_->OnUpdate(
       command, *layout_manager_, ruby_window_->m_hWnd,
       main_window_->m_hWnd);
+  // Kanda: the panel window tracks Output::kanda_panel_visible only, so a
+  // single update here covers every path below, including the early
+  // live-conversion return.
+  panel_window_->OnUpdate(command, *layout_manager_);
 
   if (output.live_conversion() && !is_live_conversion_passive_suggestion) {
     // Session output is authoritative.  If this output does not carry a
