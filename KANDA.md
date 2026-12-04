@@ -50,3 +50,10 @@ Personal-use Windows Japanese IME, forked from Mozkey (which is based on Mozc).
 - The bundled seed dictionary now ships category annotations such as
   絵文字・動物, 顔文字・泣く, デコ・推し活.
 - Release version bumped to 1.5.0.
+
+## Note (2026-12-04): CI trigger retry
+
+- The P3a-2 push (commit 5125028) did not start any CI run within ~40
+  minutes even though the workflow is active and triggers on every push
+  (no path filter). This follow-up commit re-triggers the build; it
+  contains no code change.
