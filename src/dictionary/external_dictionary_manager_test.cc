@@ -153,9 +153,10 @@ TEST_F(ExternalDictionaryManagerTest, RejectsInvalidUtf8AndTooManyColumns) {
   EXPECT_FALSE(manager.PollOnceForTesting().ok());
   EXPECT_EQ(manager.LookupExact("k"), std::vector<std::string>{"v"});
 
+  // Invalid UTF-8 is rejected, but the last good snapshot is retained.
   Write(path, std::string("k\t") + "\xff" + "\n");
   EXPECT_FALSE(manager.PollOnceForTesting().ok());
-  EXPECT_TRUE(manager.LookupExact("k").empty());
+  EXPECT_EQ(manager.LookupExact("k"), std::vector<std::string>{"v"});
 
   Write(path, "k\tgood\n");
   ASSERT_TRUE(manager.PollOnceForTesting().ok());
